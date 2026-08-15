@@ -235,6 +235,34 @@ the five immediate research priorities driving current work.
   someone's behaviour would change what gets written, mark it as a
   reading.
 
+- **A change in scope or direction gets propagated the same day, and the
+  newer position wins.** Adopted 2026-08-15. A decision that changes what
+  the project is or where it is going does not stay in the place it was
+  first written. Walk the repo files it touches — `project_brief.md` for
+  the standing position, `project_log.md` for the dated decision,
+  `CLAUDE.md` for any working rule it changes, `research_questions.md` if
+  it opens or closes a question — and then the outward surfaces: the
+  landing site sources in `site/`, `README.md`, the GitHub profile, and
+  the LinkedIn profile copy. Most of those are current-state documents
+  whose whole job is to be true now, so a stale one is the defect rather
+  than the record.
+
+  The case that prompted it: the funding route the project is aiming at —
+  government grants letting a small organisation buy an AI workstation
+  with a tutor layer on it — existed only in local memory and `internal/`
+  while `project_brief.md` said nothing about it. Nothing was being held
+  back. It simply never got copied out of the conversation it arrived in,
+  and local memory does not travel between machines.
+
+  **Where a newer position and an older one directly conflict, prefer the
+  newer.** It is usually the better informed of the two, having been
+  reached with the older one's evidence already in hand. The test remains
+  whether it is actually better informed rather than merely more recent —
+  a hasty revision does not beat a considered one on timestamp alone, and
+  "the need, not the timing" still governs. But the default is the newer,
+  and the superseded position becomes history in `project_log.md` rather
+  than a second current answer left standing beside it.
+
 - **Generated visual assets get a geometry self-check before they are
   accepted.** Adopted 2026-08-06. A script that draws an SVG cannot see
   its own output, so every figure on the landing site was verified by
