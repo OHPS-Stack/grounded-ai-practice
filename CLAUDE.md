@@ -452,6 +452,20 @@ the five immediate research priorities driving current work.
   tracked record; the pointer pattern under "Public repo vs. internal
   working files" applies.
 
+- **Every artifact comes with a direct download.** Adopted 2026-11-05 at
+  the creator's direction. An artifact (a slide deck, a page, anything
+  made from an artifact type) arrives in the app as a card and a link.
+  Getting a file out of it means opening it and finding its export menu,
+  which is a step the creator should not have to take for work that is
+  finished. So the reply that delivers an artifact also sends the file
+  itself as a download: a PDF for a deck or document unless another
+  format is asked for, with its links kept clickable. When a session
+  produces more than one finished artifact, they go out together as one
+  .zip, because fetching them one at a time is the cost this rule exists
+  to remove. Where Claude has to rebuild the file outside the artifact,
+  as a remote session does for a deck, it checks the pages against the
+  artifact before sending.
+
 - If a task's best approach depends on a tool or runtime that turns out to
   be missing, say so explicitly — what's missing, what it would unlock,
   brief install instructions — before falling back to a weaker workaround.
