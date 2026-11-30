@@ -1823,6 +1823,14 @@ attempt it unilaterally.
   its mechanism diagram is the drawn `fig_prompt_gap.png` from
   `tools/build_prompting_figures.py`.
 
+- `drafts/starter_instructions.md` — a seven-line block of instructions
+  for people who use an AI chat tool for real work and have not written
+  custom instructions for it yet, with a table saying which
+  working-session failure each line answers. Drafted 2026-11-30 from the
+  session review behind the rules adopted that day. The block is
+  outward-facing prose and the creator's to edit, and where it is
+  published is undecided.
+
 - `drafts/foi_requests.md` — two Freedom of Information requests,
   **sent 2026-08-12 via WhatDoTheyKnow, responses due by 10 September
   2026**: DCMS (the counting rules, splits, UK filtering and
