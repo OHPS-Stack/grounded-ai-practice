@@ -4938,7 +4938,7 @@ no external citation:
 
 - **Effect on project direction:** The thesis is now the standing statement of what the project is about, and outward documents are required to carry the reason it matters. Nothing is reordered: the pilot unit remains the first output and the public report the primary research deliverable.
 
-### Entry 096 — Public-facing output carries no AI-generation markers
+### Entry 097 — Public-facing output carries no AI-generation markers
 
 - **Priority / Question:** How the project's work is read by automated screening of public profiles and repositories, and what the repo stamps into what it produces.
 
