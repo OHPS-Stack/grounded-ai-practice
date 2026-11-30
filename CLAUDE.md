@@ -99,6 +99,15 @@ the five immediate research priorities driving current work.
   rather than only importable functions, and an index entry here in the
   same edit that adds it, per the standing indexing rule below.
 
+- **Look in `tools/` before writing a new script, and say what you
+  found.** From the 2026-11-30 session review: a session wrote its own
+  render and layout-check scripts, none of the repo's tools was run, and
+  nothing recorded whether any of them would have done the job. Before
+  writing a check, render or transform, look for a tool that does it or
+  nearly does, and extend that one. Say in one line which tools were
+  used, or why none fitted. A new script that does real work is then
+  promoted under the rule above.
+
 - **Every human-run tool gets a GUI as well as a CLI.** Adopted
   2026-08-03 at the creator's direction (see `project_log.md` Entries
   045-047, to follow): the audience the project now aims at — learners and small
@@ -513,6 +522,52 @@ the five immediate research priorities driving current work.
   as a remote session does for a deck, it checks the pages against the
   artifact before sending.
 
+- **Name a delivered file by its card, not by its extension.** From the
+  2026-11-30 session review. In the app, file names written out in a
+  reply showed as blue links that did nothing, while the same file sent
+  as a download card opened first time. The likely cause, not yet
+  tested, is that endings such as `.zip`, `.md`, `.py`, `.sh` and `.ai`
+  are also web address endings, so the name was linked to a site that
+  does not exist. So in reply text, give the file's name without its
+  extension and point to the card. When only one file has changed since
+  the last delivery, send that file on its own rather than rebuilding
+  the .zip.
+
+- **When "the file" could mean two outputs, send the newest and say
+  which.** From the 2026-11-30 session review, after a request for the
+  download was answered with an earlier deliverable instead of the one
+  just made. Naming the one being sent in the first line turns a wrong
+  pick into a one-word correction rather than a round trip.
+
+- **A long reply is often not read before the next message arrives.**
+  From the 2026-11-30 session review: when the next message comes soon
+  after a long reply or an artifact, the reply tends to go unread, and
+  sessions stall with finished work in them. So lead with the answer,
+  keep a reply to about one phone screen, and put detail in the file
+  rather than the message. When a message arrives soon after a long
+  reply, do not treat anything in that reply as read: carry any open
+  question or decision forward in one line at the top.
+
+- **Check your own output before blaming the tool.** From the 2026-11-30
+  session review, where a failure was first put down to the app and the
+  likelier cause turned out to be Claude's own reply text. When
+  something the creator receives does not work, check what was produced
+  first (names, links, paths, formats), then the tool.
+
+- **Match the caution to what a mistake would cost.** From the
+  2026-11-30 session review. In practical advice, caveats and evidence
+  markers applied at full strength to every item made a plan hard to act
+  on, and it was partly set aside: a five-minute measurement carried the
+  same weight as a costly test. This project's evidence rules stand for
+  its public claims. For practical advice, give confidence in a word or
+  two ("sure", "fairly sure", "guess"), drop the caveat where a mistake
+  is cheap and easy to undo, and give the one check that matters, once,
+  where a mistake is expensive, dangerous or hard to undo. A warning
+  among twenty is a warning that gets missed. The case that prompted it
+  is personal to the creator and stays out of the tracked record; the
+  pointer pattern under "Public repo vs. internal working files"
+  applies.
+
 - If a task's best approach depends on a tool or runtime that turns out to
   be missing, say so explicitly — what's missing, what it would unlock,
   brief install instructions — before falling back to a weaker workaround.
@@ -693,6 +748,14 @@ open threads). Key standing rules:
 - **Don't chase every open thread every session.** Check in on direction
   before spending significant effort, especially for anything that would
   use a lot of tokens/time.
+
+- **Write each source down when it is used, not at the end.** From the
+  2026-11-30 session review: after a context reset, five sources behind
+  a finished deck could not be found again and were replaced, and two
+  figures changed when the replacements were read. A source held only
+  in the conversation is lost when the conversation is compressed. So
+  the URL, the date it was read and the figure taken from it go into a
+  file in the same step that uses them.
 
 ### Bias self-check (adopted 2026-07-29)
 
@@ -1466,6 +1529,20 @@ attempt it unilaterally.
   two machines editing the same file before either commits, and pulling
   first is the cheap guard. Pushing remains the user's.
 
+- **A remote session states the commit it started from and never
+  pushes to main.** From the 2026-11-30 session review, widened the
+  same day to cover both kinds of remote session. A claude.ai chat
+  cannot see either machine's unpushed work or `internal/`, and it
+  cannot push, so it clones fresh from origin, states the commit it
+  started from, and delivers its commits as patches for a dev branch,
+  with anything private delivered separately for `internal/`. A Claude
+  Code cloud session can push, and pushes only its own `claude/*`
+  branch, only on an explicit go-ahead. Both install the hooks and run
+  them with an empty stand-in `internal/private_markers.txt`, and say
+  so, because the real marker check can only run on the creator's
+  machine, which is where a remote branch is checked before it is
+  merged. Merging, and every push to main, stay with the creator.
+
 - **Commit messages (and any other outward-facing prose — docs, summaries)
   must match the user's own voice**: short, direct, no AI-register
   em-dash-chaining, and never third-person references to the user (e.g.
@@ -1496,6 +1573,13 @@ attempt it unilaterally.
   searching for evidence *for* the assumed problem, never against it) — stay
   alert to this pattern recurring, especially when sources have a
   commercial/institutional interest in a particular answer.
+
+- A model-written summary of a past session can get the direction of a
+  correction wrong. In the 2026-11-30 session review, two summaries said
+  the creator had corrected Claude where the transcripts show Claude
+  making the same call unprompted. Before writing a rule from a past
+  session, read the transcript at that point: a summary is a lead, not
+  evidence of who decided what.
 
 ## Where to look for what
 
