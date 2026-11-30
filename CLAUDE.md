@@ -1339,6 +1339,22 @@ Two layers:
    which is semantic rather than lexical; the review gate is the actual
    guard and this is the backstop.
 
+   Both hooks were extended on 2026-11-30, after the session review
+   found five gaps. Commit messages were never scanned. A marker added
+   and removed again before a push still went out in history, because
+   pre-push read only the tree as it stood. Neither hook could read
+   inside .docx or .pdf files, which are compressed. Identifiers nobody
+   had thought to list passed silently. And the hooks were stored
+   without the executable bit, so git skipped them on Linux and macOS,
+   remote sessions included, with only a hint. Now pre-push also scans
+   the message and added lines of every commit being pushed, both hooks
+   read the text inside .docx, .pptx, .xlsx and .pdf files (with
+   `unzip` or Python, and `pdftotext`) and say when they cannot,
+   pre-commit blocks common key and token formats and prints phone
+   numbers, email addresses, postcodes, number plates, VINs and private
+   chat links for review without blocking, and both files are stored
+   executable.
+
 Both are guardrails against accident, **not security controls**:
 
 - `.gitignore` does nothing retroactively and is overridden by `git add -f`.
@@ -1668,6 +1684,10 @@ attempt it unilaterally.
   tracked; a missing file blocks, an empty one is a deliberate opt-out).
   **That path is hard-coded in both hooks**, so it is fixed against any
   reorganisation of `internal/` and must never be moved.
+  Since 2026-11-30 `pre-push` also checks the messages and added lines
+  of the pushed commits, both hooks read inside .docx, .pptx, .xlsx and
+  .pdf files, and `pre-commit` blocks key and token formats and prints
+  personal identifier shapes for review.
   Install per machine with `git config core.hooksPath .githooks`.
   Guardrails against accident, not security controls.
 

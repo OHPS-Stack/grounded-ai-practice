@@ -10,12 +10,42 @@
 #      internal/private_markers.txt (same format and same missing-file
 #      refusal as pre-commit).
 #   2. The commits being pushed are checked for paths under internal/.
+#   3. The messages and added lines of the commits being pushed are
+#      checked for markers and key formats, so a marker added and then
+#      removed before the push is still caught (added 2026-11-30).
+#
+# Since 2026-11-30, check 1 also reads inside tracked .docx, .pptx, .xlsx
+# and .pdf files.
 #
 # Same honest limits as pre-commit: local-only, bypassed by
 # `git push --no-verify`, and powerless over history already pushed.
 
 fail=0
 markers_file="internal/private_markers.txt"
+secret_re='-----BEGIN [A-Z ]*PRIVATE KEY-----|gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{22,}|sk-ant-[A-Za-z0-9_-]{20,}|sk-[A-Za-z0-9]{32,}|AKIA[0-9A-Z]{16}|xox[abprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{35}'
+
+doc_text() {
+    case "$1" in
+        *.[dD][oO][cC][xX]|*.[pP][pP][tT][xX]|*.[xX][lL][sS][xX])
+            if command -v unzip >/dev/null 2>&1; then
+                unzip -p "$1" '*.xml' 2>/dev/null | sed -e 's/<\/[wa]:p>/ /g' -e 's/<[^>]*>//g'
+                return 0
+            fi
+            for py in python3 python py; do
+                command -v "$py" >/dev/null 2>&1 || continue
+                "$py" -c 'import re,sys,zipfile
+z=zipfile.ZipFile(sys.argv[1])
+print(" ".join(re.sub(r"<[^>]+>","",z.read(n).decode("utf-8","ignore")) for n in z.namelist() if n.endswith(".xml")))' "$1" 2>/dev/null && return 0
+            done ;;
+        *.[pP][dD][fF])
+            if command -v pdftotext >/dev/null 2>&1; then
+                pdftotext -q "$1" - 2>/dev/null
+                return 0
+            fi ;;
+        *) return 0 ;;
+    esac
+    return 1
+}
 
 # --- 1. markers must not appear anywhere in the tracked tree ---------
 if [ ! -f "$markers_file" ]; then
@@ -40,6 +70,23 @@ else
     done < "$markers_file"
 fi
 
+markers=""
+[ -f "$markers_file" ] && markers=$(tr -d '\r' < "$markers_file" | grep -v '^#' | grep -v '^$' || true)
+
+if [ -n "$markers" ]; then
+    for f in $(git ls-files -- '*.docx' '*.pptx' '*.xlsx' '*.pdf' '*.DOCX' '*.PPTX' '*.XLSX' '*.PDF'); do
+        [ -f "$f" ] || continue
+        if text=$(doc_text "$f"); then
+            if printf '%s\n' "$text" | grep -Fiq -e "$markers"; then
+                echo "BLOCKED: a private marker (see $markers_file) appears inside tracked document: $f"
+                fail=1
+            fi
+        else
+            echo "REVIEW: no way to read inside $f here, so only its raw bytes were checked."
+        fi
+    done
+fi
+
 # --- 2. pushed commits must not touch internal/ ----------------------
 # Refs being pushed arrive on stdin: <local ref> <local sha> <remote ref> <remote sha>
 zero=0000000000000000000000000000000000000000
@@ -53,6 +100,25 @@ while read -r local_ref local_sha remote_ref remote_sha; do
     if [ -n "$tracked_internal" ]; then
         echo "BLOCKED: commits being pushed touch internal/ paths:"
         echo "$tracked_internal" | sed 's/^/    /'
+        fail=1
+    fi
+
+    # --- 3. messages and added lines of the pushed commits -----------
+    if [ "$remote_sha" = "$zero" ]; then
+        range="$local_sha --not --remotes"
+    else
+        range="$remote_sha..$local_sha"
+    fi
+    pushed=$( { git log --format=%B $range
+                git log -p --no-color --format= $range -- . ':(exclude).githooks' ':(exclude)internal' \
+                    | grep '^+' | grep -v '^+++'; } 2>/dev/null)
+    if [ -n "$markers" ] && printf '%s\n' "$pushed" | grep -Fiq -e "$markers"; then
+        echo "BLOCKED: a private marker appears in a message or an added line of the commits being pushed to $remote_ref."
+        echo "    To find it: git log -p $range | grep -n -i -F '<marker>'"
+        fail=1
+    fi
+    if printf '%s\n' "$pushed" | grep -Eq -e "$secret_re"; then
+        echo "BLOCKED: something shaped like a key or token is in the commits being pushed to $remote_ref."
         fail=1
     fi
 done

@@ -6,6 +6,11 @@
 #   2. Private markers leaking into tracked files
 #   3. Legally-sensitive terms, and phrasing that has previously marked a
 #      log entry written from a chat rather than from the project
+#   4. Key and token formats in added lines (added 2026-11-30)
+#
+# Since 2026-11-30, personal identifier shapes in added lines are printed
+# for review, and check 2 also reads inside .docx, .pptx, .xlsx and .pdf
+# files, which a plain grep cannot see into.
 #
 # The marker list lives OUTSIDE tracked content, in
 # internal/private_markers.txt — one case-insensitive substring per line,
@@ -24,7 +29,31 @@
 #   git config core.hooksPath .githooks
 
 fail=0
+unread_docs=""
 markers_file="internal/private_markers.txt"
+
+doc_text() {
+    case "$1" in
+        *.[dD][oO][cC][xX]|*.[pP][pP][tT][xX]|*.[xX][lL][sS][xX])
+            if command -v unzip >/dev/null 2>&1; then
+                unzip -p "$1" '*.xml' 2>/dev/null | sed -e 's/<\/[wa]:p>/ /g' -e 's/<[^>]*>//g'
+                return 0
+            fi
+            for py in python3 python py; do
+                command -v "$py" >/dev/null 2>&1 || continue
+                "$py" -c 'import re,sys,zipfile
+z=zipfile.ZipFile(sys.argv[1])
+print(" ".join(re.sub(r"<[^>]+>","",z.read(n).decode("utf-8","ignore")) for n in z.namelist() if n.endswith(".xml")))' "$1" 2>/dev/null && return 0
+            done ;;
+        *.[pP][dD][fF])
+            if command -v pdftotext >/dev/null 2>&1; then
+                pdftotext -q "$1" - 2>/dev/null
+                return 0
+            fi ;;
+        *) return 0 ;;
+    esac
+    return 1
+}
 
 # --- 1. internal/ must never be staged -------------------------------
 staged_internal=$(git diff --cached --name-only --diff-filter=ACM | grep -E '^internal/' || true)
@@ -45,10 +74,12 @@ else
     staged_files=$(git diff --cached --name-only --diff-filter=ACM | grep -vE '^internal/' || true)
     for f in $staged_files; do
         [ -f "$f" ] || continue
+        text=$(doc_text "$f") || unread_docs="$unread_docs
+    $f"
         while IFS= read -r m || [ -n "$m" ]; do
             m=$(printf '%s' "$m" | tr -d '\r')
             case "$m" in ''|\#*) continue ;; esac
-            if grep -Fiq "$m" "$f" 2>/dev/null; then
+            if grep -Fiq -e "$m" "$f" 2>/dev/null || printf '%s\n' "$text" | grep -Fiq -e "$m"; then
                 echo "BLOCKED: a private marker (see $markers_file) appears in staged file: $f"
                 fail=1
             fi
@@ -91,6 +122,10 @@ fi
 block_re='\b(iptv|piracy|pirated?|debrid|torbox|torrents?|warez)\b'
 review_re='\b(forgot|forgotten|lost) (the |my |three )?passwords?\b|\bpasswords? (is|are|was|were) (not )?(remembered|forgotten|lost)\b|\bcreator (had )?(offered|asked me|wanted me|told me)\b|\bmy (house|home|flat|bedroom|landlord|neighbour)\b|\bwas declined\b'
 generic_path='(yourname|youruser|username|user|someuser|example|test|name)'
+secret_re='-----BEGIN [A-Z ]*PRIVATE KEY-----|gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{22,}|sk-ant-[A-Za-z0-9_-]{20,}|sk-[A-Za-z0-9]{32,}|AKIA[0-9A-Z]{16}|xox[abprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{35}'
+ident_re='[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}|(\+44 ?7|\b07)[0-9]{3} ?[0-9]{3} ?[0-9]{3}\b|(\+44 ?|\b0)[12][0-9]{2,3} ?[0-9]{3} ?[0-9]{3,4}\b|claude\.ai/(chat|share|project|artifact)/[a-z0-9-]+|claude\.ai/code/[a-z0-9_]+|chatgpt\.com/(c|share)/[a-z0-9-]+|chat\.openai\.com/(c|share)/[a-z0-9-]+'
+ident_upper_re='\b[A-Z]{1,2}[0-9][A-Z0-9]? [0-9][A-Z]{2}\b|\b[A-Z]{2}[0-9]{2} ?[A-Z]{3}\b|\b[A-HJ-NPR-Z0-9]{17}\b'
+ident_ok_re='@(users\.)?noreply\.github\.com|@example\.(com|org|net)|@[0-9]x\.|\.(png|jpe?g|gif|svg|webp)$'
 
 review_hits=""
 scan_files=$(git diff --cached --name-only --diff-filter=ACM \
@@ -110,6 +145,22 @@ for f in $scan_files; do
         fail=1
     fi
 
+    hit=$(printf '%s\n' "$added" | grep -oE -e "$secret_re" | cut -c1-8 | sort -u || true)
+    if [ -n "$hit" ]; then
+        echo "BLOCKED: something shaped like a key or token in lines added to: $f"
+        printf '%s\n' "$hit" | sed 's/^/    /; s/$/.../' | head -3
+        echo ""
+        fail=1
+    fi
+
+    plain=$(printf '%s\n' "$added" | sed 's/[0-9]*\.[0-9][0-9]*/ /g')
+    hit=$( { printf '%s\n' "$plain" | grep -oiE -e "$ident_re"
+             printf '%s\n' "$plain" | grep -oE -e "$ident_upper_re" | grep '[0-9]' | grep '[A-Z]'; } \
+        | grep -viE -e "$ident_ok_re" | sort -u || true)
+    [ -n "$hit" ] && review_hits="$review_hits
+  $f — personal identifier shape
+$(printf '%s\n' "$hit" | sed 's/^/    /' | head -8)"
+
     hit=$(printf '%s\n' "$added" | grep -inE "$review_re" || true)
     [ -n "$hit" ] && review_hits="$review_hits
   $f
@@ -124,6 +175,13 @@ $(printf '%s\n' "$hit" | sed 's/^/    /' | head -3)"
   $f — machine-specific path
 $(printf '%s\n' "$hit" | sed 's/^/    /' | head -3)"
 done
+
+if [ -n "$unread_docs" ]; then
+    echo "REVIEW: no way to read inside these documents here, so the marker"
+    echo "check saw only their raw bytes. Installing unzip, Python or"
+    echo "pdftotext (poppler) closes the gap:$unread_docs"
+    echo ""
+fi
 
 if [ -n "$review_hits" ]; then
     echo "REVIEW: added lines match phrasing that has previously indicated"
